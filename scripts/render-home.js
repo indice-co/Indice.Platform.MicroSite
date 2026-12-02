@@ -64,6 +64,14 @@ const chapterHead = (id, headingId, title) => {
       </header>`;
 };
 
+/* A part of a chapter: the chapter's number, the part's label, its title and an introduction. */
+const partHead = (chapter, headingId, { label, title, intro }) => `<header class="pb-guide-head" data-reveal>
+          <p class="pb-chapter-label"><span class="pb-chapter-no">§ ${chapterNumber(chapter)}</span>${escape(label)}</p>
+          <h3 class="pb-guide-title" id="${headingId}">${words(title)}</h3>
+          <p class="pb-standfirst">${escape(intro)}</p>
+        </header>`;
+const list = items => `<ul>${items.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`;
+
 /* The hero states the offer, then hands over to the three pillars. */
 const hero = () => `<section class="pb-hero" id="hero" aria-labelledby="pb-hero-title" tabindex="-1">
       <div class="pb-hero-main">
@@ -84,20 +92,45 @@ const hero = () => `<section class="pb-hero" id="hero" aria-labelledby="pb-hero-
       <ol class="pb-index pb-pillars" aria-label="${ui.pillars}">${c.hero.pillars.map((pillar, index) => `<li style="--i:${index}"><a href="#${pillar.id}"><span class="pb-index-no">${pad(index + 1)}</span><span class="pb-index-name">${escape(pillar.name)}</span><span class="pb-index-role">${escape(pillar.role)}</span><span class="pb-index-text">${escape(pillar.text)}</span></a></li>`).join('')}</ol>
     </section>`;
 
-/* §01: the two parts of the foundation and what it gives a team, then the practices the libraries carry. */
+/* The libraries as a plain index: each area, then each project's name and subject, its packages linked to their
+   registry, and where they are published. No descriptions, so it reads at a glance. An area is closed to start with,
+   unless it has `open`: its row names its projects, and it opens on its own. */
+const packageName = id => escape(id).replace(/[./](?=.)/g, '$&<wbr>');
+const indexPart = part => {
+  const registry = c.foundation.shelf.registries[part.on];
+  return `<li>${registry
+    ? S.external(registry.url + part.id, `${packageName(part.id)}${icons.arrowUpRight}<span class="sr-only">, ${escape(registry.name)}</span>`, 'pb-catalog-link')
+    : `<span>${packageName(part.id)}</span>`}</li>`;
+};
+const publishedOn = item => [...new Set(item.parts.filter(part => part.on).map(part => c.foundation.shelf.registries[part.on].name))];
+const catalog = ({ groups }) => `<div class="pb-catalog">
+          ${groups.map(group => `<details class="pb-catalog-group" style="--area:${group.color}"${group.open ? ' open' : ''}>
+            <summary class="pb-catalog-toggle"><h4 class="pb-catalog-area">${escape(group.label)}</h4><span class="pb-catalog-names">${group.projects.map(item => escape(item.name)).join(', ')}</span><span class="pb-catalog-arrow">${icons.arrowDown}</span></summary>
+            <div class="pb-catalog-body"><ul class="pb-catalog-list">${group.projects.map(item => `
+              <li class="pb-catalog-item">
+                <h5>${packageName(item.name)}</h5>
+                <p class="pb-catalog-subject">${escape(item.subject)}</p>
+                <ul class="pb-catalog-parts">${item.parts.map(indexPart).join('')}</ul>
+                <p class="pb-catalog-where" aria-hidden="true">${publishedOn(item).map(escape).join('<br>')}</p>
+              </li>`).join('')}
+            </ul></div>
+          </details>`).join('\n          ')}
+        </div>`;
+/* §01: the two parts of the foundation and what it gives a team, then each part: the libraries in their index, and the
+   expertise as the best practices the libraries carry. */
 const foundation = () => `<section class="pb-chapter pb-platform" id="platform" aria-labelledby="pb-platform-title" tabindex="-1">
       ${chapterHead('platform', 'pb-platform-title', c.foundation.title)}
       <div class="pb-platform-body">
         <p class="pb-standfirst" data-reveal>${escape(c.foundation.intro)}</p>
         <ol class="pb-points">${c.foundation.items.map((item, index) => `<li data-reveal style="--i:${index % 2}"><span class="pb-point-no">${pad(index + 1)}</span><div><h3>${escape(item.title)}</h3><p>${escape(item.text)}</p><span class="pb-point-meta">${escape(item.meta)}</span></div></li>`).join('')}</ol>
       </div>
+      <section class="pb-shelf-part" id="shelf" aria-labelledby="pb-shelf-title" tabindex="-1">
+        ${partHead('platform', 'pb-shelf-title', c.foundation.shelf)}
+        ${catalog(c.foundation.shelf)}
+      </section>
       <section class="pb-practices" id="practices" aria-labelledby="pb-practices-title" tabindex="-1">
-        <header class="pb-guide-head" data-reveal>
-          <p class="pb-chapter-label"><span class="pb-chapter-no">§ ${chapterNumber('platform')}</span>${escape(c.foundation.practices.label)}</p>
-          <h3 class="pb-guide-title" id="pb-practices-title">${words(c.foundation.practices.title)}</h3>
-          <p class="pb-standfirst">${escape(c.foundation.practices.intro)}</p>
-        </header>
-        <ul class="pb-practice-grid">${c.foundation.practices.groups.map((group, index) => `<li data-reveal style="--i:${index % 3}"><h4>${escape(group.title)}</h4><ul>${group.items.map(item => `<li>${escape(item)}</li>`).join('')}</ul></li>`).join('')}</ul>
+        ${partHead('platform', 'pb-practices-title', c.foundation.practices)}
+        <ul class="pb-practice-grid">${c.foundation.practices.groups.map((group, index) => `<li data-reveal style="--i:${index % 3}"><h4>${escape(group.title)}</h4>${list(group.items)}</li>`).join('')}</ul>
       </section>
     </section>`;
 
@@ -234,11 +267,7 @@ const suite = () => `<section class="pb-chapter pb-suite" id="products" aria-lab
           </div>
         </article>`).join('')}</div>
       <section class="pb-guide" id="specs" aria-labelledby="pb-guide-title" tabindex="-1">
-        <header class="pb-guide-head" data-reveal>
-          <p class="pb-chapter-label"><span class="pb-chapter-no">§ ${chapterNumber('products')}</span>${escape(c.suite.guideLabel)}</p>
-          <h3 class="pb-guide-title" id="pb-guide-title">${words(c.suite.guideTitle)}</h3>
-          <p class="pb-standfirst">${escape(c.suite.guideIntro)}</p>
-        </header>
+        ${partHead('products', 'pb-guide-title', { label: c.suite.guideLabel, title: c.suite.guideTitle, intro: c.suite.guideIntro })}
         ${products.map(entry).join('\n        ')}
       </section>
     </section>`;
@@ -276,21 +305,15 @@ const wallArt = () => {
    A service lists its points beside its text; one with `groups` (DevOps) sets them across the row, a column a group. */
 const services = () => {
   const s = c.services;
-  const points = list => `<ul>${list.map(point => `<li>${escape(point)}</li>`).join('')}</ul>`;
   const gives = item => item.groups
     ? `<div class="pb-service-groups">
               <h5>${escape(item.pointsLabel)}</h5>
-              <ul>${item.groups.map(group => `<li><h6>${escape(group.title)}</h6>${points(group.points)}</li>`).join('')}</ul>
+              <ul>${item.groups.map(group => `<li><h6>${escape(group.title)}</h6>${list(group.points)}</li>`).join('')}</ul>
             </div>`
     : `<div class="pb-service-points">
               <h5>${escape(item.pointsLabel)}</h5>
-              ${points(item.points)}
+              ${list(item.points)}
             </div>`;
-  const part = (id, label, title, intro) => `<header class="pb-guide-head" data-reveal>
-          <p class="pb-chapter-label"><span class="pb-chapter-no">§ ${chapterNumber('services')}</span>${escape(label)}</p>
-          <h3 class="pb-guide-title" id="${id}">${words(title)}</h3>
-          <p class="pb-standfirst">${escape(intro)}</p>
-        </header>`;
   return `<section class="pb-chapter pb-services" id="services" aria-labelledby="pb-services-title" tabindex="-1">
       ${chapterHead('services', 'pb-services-title', s.title)}
       <div class="pb-services-lead">
@@ -301,7 +324,7 @@ const services = () => {
         </figure>
       </div>
       <section class="pb-services-part" aria-labelledby="pb-service-list-title">
-        ${part('pb-service-list-title', s.listLabel, s.listTitle, s.listIntro)}
+        ${partHead('services', 'pb-service-list-title', { label: s.listLabel, title: s.listTitle, intro: s.listIntro })}
         <ol class="pb-service-list">${s.items.map((item, index) => `
           <li class="pb-service${item.groups ? ' pb-service-wide' : ''}" data-reveal>
             <span class="pb-service-no" aria-hidden="true">${pad(index + 1)}</span>
@@ -315,7 +338,7 @@ const services = () => {
         </ol>
       </section>
       <section class="pb-services-part pb-services-path" aria-labelledby="pb-process-title">
-        ${part('pb-process-title', s.process.label, s.process.title, s.process.intro)}
+        ${partHead('services', 'pb-process-title', s.process)}
         <ol class="pb-process">${s.process.steps.map((step, index) => `<li data-reveal style="--i:${index}"><span class="pb-process-no" aria-hidden="true">${pad(index + 1)}</span><h4>${escape(step.title)}</h4><p>${escape(step.text)}</p></li>`).join('')}</ol>
       </section>
     </section>`;
@@ -369,8 +392,30 @@ const colophon = () => `<footer class="pb-colophon">
     </div>
   </footer>`;
 
+/* What the page presents, for its structured data (see structuredData in shared.js): the six products and the five
+   services, each a node the page is about. A product's address is its entry on the page; the services share their
+   chapter's. A product is described by its tagline and card text, which read on their own (its summary points at the
+   screens below it). No price, rating or operating system is given, because the page gives none. */
+const home = S.pageUrl('index.html');
+const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const productEntity = p => ({
+  '@type': 'SoftwareApplication', '@id': `${home}#spec-${p.id}`, url: `${home}#spec-${p.id}`,
+  name: p.name, description: `${p.tagline}. ${p.action}`, applicationCategory: 'BusinessApplication',
+  featureList: p.features.map(feature => feature.title),
+  image: S.absoluteUrl(p.icon),
+  screenshot: p.screens.filter(screen => screen.image).map(screen => (
+    { '@type': 'ImageObject', url: S.absoluteUrl(screen.image), caption: screen.title, width: 1920, height: 1080 })),
+  ...(p.destination ? { softwareHelp: { '@type': 'WebPage', '@id': `${S.pageUrl(p.destination)}#webpage` } } : {}),
+  publisher: S.publisherRef
+});
+const serviceEntity = item => ({
+  '@type': 'Service', '@id': `${home}#service-${slug(item.title)}`, url: `${home}#services`,
+  name: item.title, serviceType: item.title, slogan: item.tagline, description: item.text, provider: S.publisherRef
+});
+const entities = () => [...products.map(productEntity), ...c.services.items.map(serviceEntity)];
+
 module.exports = function renderHome() {
-  return `${S.head({ title: site.title, description: site.description, page: 'index.html', scripts: ['js/plate.js'] })}
+  return `${S.head({ title: site.title, description: site.description, page: 'index.html', entities: entities(), scripts: ['js/plate.js'] })}
 <body class="pb">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="pb-progress" data-progress aria-hidden="true"></div>

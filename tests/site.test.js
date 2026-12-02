@@ -11,10 +11,10 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\
 const content = require('../scripts/content.js');
 const { pages: renderers } = require('../scripts/build.js');
 const { logoSvg, logoPath, darkLogo, darkLogoPath, themeKey } = require('../scripts/shared.js');
-const { check } = require('../scripts/check.js');
+const { check, unescapeHtml } = require('../scripts/check.js');
 
-const unescapeHtml = value => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-const visibleText = html => unescapeHtml(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+// <wbr> only marks where a word may break, so it goes without leaving a space.
+const visibleText = html => unescapeHtml(html.replace(/<wbr>/g, '').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
 const between = (html, from, to) => {
   const start = html.indexOf(from);
   const end = html.indexOf(to, start);
@@ -87,8 +87,10 @@ test('the three pillars are presented in order, in the hero and as the first thr
 
 test('Platform Foundation covers the libraries, engineering expertise and the practices built in', () => {
   const text = visibleText(between(home(), 'id="platform"', '<figure class="pb-plate"'));
-  assert.deepEqual(content.foundation.items.slice(0, 2).map(item => item.title), ['Indice open-source libraries', 'Engineering expertise']);
-  for (const item of content.foundation.items) assert(text.includes(item.title) && text.includes(item.text), `Foundation: ${item.title}`);
+  assert.match(content.foundation.intro, /open-source libraries.*engineering expertise/, 'The intro names the two parts');
+  assert.equal(content.foundation.practices.label, 'Engineering expertise', 'The practices are the expertise');
+  assert(text.includes(content.foundation.intro) && text.includes(content.foundation.practices.intro));
+  for (const item of content.foundation.items) assert(text.includes(item.title) && text.includes(item.text) && text.includes(item.meta), `Foundation: ${item.title}`);
   for (const group of content.foundation.practices.groups) {
     assert(text.includes(group.title), `Practice group: ${group.title}`);
     for (const item of group.items) assert(text.includes(item), `Practice: ${item}`);
@@ -96,6 +98,91 @@ test('Platform Foundation covers the libraries, engineering expertise and the pr
   for (const target of ['IIS', 'Nginx', 'Kubernetes', 'AKS', 'EKS', 'Azure Container Apps', 'Azure Web Apps', 'PostgreSQL', 'SQL Server', 'OpenTelemetry']) {
     assert(text.includes(target), `Foundation names ${target}`);
   }
+});
+
+test('in Platform Foundation each fact is given once', () => {
+  const text = visibleText(between(home(), 'id="platform"', '<figure class="pb-plate"'));
+  const once = ['modular monolith', 'microservices', 'multiten', 'OpenTelemetry', 'PostgreSQL', 'SQL Server', 'Redis', 'Kubernetes', 'Azure Container Apps', 'open-source', 'OWASP', 'distributed locks', 'leader election', 'Outbox', 'Angular ·', 'GovGR', 'input validation'];
+  for (const term of once) assert.equal(text.toLowerCase().split(term.toLowerCase()).length - 1, 1, `Given once: ${term}`);
+  for (const item of content.foundation.items) {
+    for (const name of item.meta.split(' · ')) assert(!item.text.includes(name), `${item.title}: the text does not repeat ${name}`);
+  }
+});
+
+test('the rest of the page does not repeat the details the foundation gives', () => {
+  const html = home();
+  const later = visibleText(between(html, 'id="services"', 'class="pb-ticker"'));
+  for (const name of ['Azure Container Apps', 'Azure Web Apps', 'Nginx', 'PostgreSQL', 'Elastic', 'leader election', 'Traces, metrics and logs']) {
+    assert(!later.includes(name), `Services and Questions do not repeat: ${name}`);
+  }
+  // No sentence of any length appears twice on the page.
+  const strings = [];
+  const collect = value => {
+    if (typeof value === 'string') strings.push(...value.split(/(?<=[.!?])\s+/).filter(part => part.split(' ').length >= 5));
+    else if (value && typeof value === 'object') Object.values(value).forEach(collect);
+  };
+  const { hero, foundation, plate, suite, products, services, faq, contact } = content;
+  collect([hero, foundation, plate, suite, products, services, faq, contact]);
+  assert.deepEqual(strings.filter((text, index) => strings.indexOf(text) !== index), [], 'No sentence or point appears twice');
+});
+
+test('the index shows what Indice has built, area by area: names, subjects and packages, without descriptions', () => {
+  const html = home();
+  const { shelf } = content.foundation;
+  const part = between(html, '<section class="pb-shelf-part" id="shelf"', '<section class="pb-practices"');
+  assert(html.indexOf('id="shelf"') > html.indexOf('id="platform"') && html.indexOf('id="shelf"') < html.indexOf('id="practices"'), 'In the foundation, before the practices');
+  assert.deepEqual(shelf.groups.map(group => group.label), ['Server', 'Web', 'Mobile', 'AI']);
+  const projects = shelf.groups.flatMap(group => group.projects);
+  // Each area opens on its own. Server is open to start with, and the others are closed. Its row names its projects.
+  const rows = [...part.matchAll(/<details class="pb-catalog-group"[^>]*>\s*<summary class="pb-catalog-toggle"><h4 class="pb-catalog-area">([^<]+)<\/h4><span class="pb-catalog-names">([^<]+)<\/span><span class="pb-catalog-arrow">/g)].map(match => match.slice(1));
+  assert.deepEqual(rows, shelf.groups.map(group => [group.label, group.projects.map(item => item.name).join(', ')]), 'Each area, in order');
+  assert.deepEqual([...part.matchAll(/<details class="pb-catalog-group"[^>]*?( open)?>/g)].map(match => Boolean(match[1])), shelf.groups.map(group => group.label === 'Server'), 'Only Server is open to start with');
+  // A long name breaks at its dots, not inside a word.
+  assert.deepEqual([...part.matchAll(/<h5>(.+?)<\/h5>\s*<p class="pb-catalog-subject">([^<]+)<\/p>/g)].map(match => match.slice(1)),
+    projects.map(item => [item.name.replace(/\.(?=.)/g, '.<wbr>'), item.subject]), 'Each project, with its subject');
+  const text = visibleText(part);
+  for (const item of projects.flatMap(project => project.parts)) assert(text.includes(item.id), `${item.id} is listed`);
+  for (const project of projects) {
+    assert(!text.includes(project.text) && project.parts.every(item => !text.includes(item.text)), `${project.name}: no descriptions`);
+  }
+
+  // Each published part links to its page in its registry; a part that is not published has no link.
+  const links = [...part.matchAll(/<a class="pb-catalog-link" href="([^"]+)"/g)].map(match => match[1]);
+  const published = projects.flatMap(project => project.parts).filter(item => item.on);
+  assert.deepEqual(links, published.map(item => shelf.registries[item.on].url + item.id), 'Every published package, linked to its registry');
+  assert.equal((part.match(/<a\b/g) || []).length, links.length, 'No other links');
+  for (const link of [
+    'https://www.nuget.org/packages/Indice.DotNet.Templates.Web', 'https://www.npmjs.com/package/@indice/ng-auth',
+    'https://github.com/indice-co/Indice.Platform', 'https://github.com/indice-co/Indice.Skills',
+    'https://github.com/indice-co/Indice.Swift.Networking', 'https://github.com/indice-co/Indice.Identity.iOS',
+    'https://jitpack.io/#indice-co/Indice.Identity.Android'
+  ]) assert(links.includes(link), `Links to ${link}`);
+
+  // Indice.Platform and Indice.Skills are given by their repository alone. The mobile area has the IAM sign-in SDK for
+  // each system, each named for its own repository, and the networking packages.
+  const find = name => projects.find(item => item.name === name);
+  for (const name of ['Indice.Platform', 'Indice.Skills']) {
+    assert.deepEqual(find(name).parts.map(item => [item.id, item.on]), [[name, 'github']], `${name}: its repository only`);
+  }
+  assert.deepEqual(shelf.groups.find(group => group.label === 'Mobile').projects.map(item => item.name), ['Indice.Identity.iOS', 'Indice.Identity.Android', 'Indice.Swift.Networking']);
+  assert(!/Indice\.Agents\.|>Indice\.Identity</.test(part), 'The Agents SDKs are not listed, and the Identity SDKs are not shown as one');
+
+  assert(/the platform way/.test(find('Indice.Skills').text), 'The skills: code written the platform way');
+  assert(!content.foundation.toolkit && !/pb-tool\b|pb-toolkit|id="toolkit"/.test(html + read('css/site.css')), 'The index replaces the toolkit');
+  assert(!/pb-book|pb-shelf-view|data-shelf/.test(html + read('css/site.css') + read('js/common.js')), 'The bookshelf is gone');
+});
+test('the mobile technologies are named beside .NET and Angular', () => {
+  const html = home();
+  const built = content.hero.facts.find(fact => fact.label === 'Built with').value;
+  const technology = content.foundation.items.find(item => item.title === 'Enterprise-standard technology');
+  for (const name of ['.NET', 'Angular', 'Swift', 'Kotlin']) {
+    assert(built.includes(name), `At a glance names ${name}`);
+    assert(technology.meta.includes(name), `The foundation names ${name}`);
+    assert(content.plate.ring.includes(name), `Plate I names ${name}`);
+  }
+  const plate = between(html, '<figure class="pb-plate"', '</figure>');
+  assert.deepEqual([...plate.matchAll(/<text class="pb-chip"[^>]*>([^<]+)<\/text>/g)].map(match => unescapeHtml(match[1])), content.plate.ring, 'The ring shows every technology');
+  assert(visibleText(between(html, 'id="services"', 'id="faq"')).includes('for web and mobile'), 'The services offer covers mobile');
 });
 
 test('Platform Suite presents the six products: what each does and its highlights', () => {
@@ -206,12 +293,13 @@ test('DevOps is a service of its own, covering cloud, release management and mon
   assert.equal((html.match(/class="pb-service pb-service-wide"/g) || []).length, 1, 'Only DevOps is set across the row');
   assert.deepEqual([...row.matchAll(/<h6>([^<]+)<\/h6>/g)].map(match => match[1]), devops.groups.map(group => group.title));
   for (const group of devops.groups) assert(group.points.length >= 3 && group.points.every(point => visibleText(row).includes(point)), `DevOps: ${group.title}`);
-  for (const target of ['Kubernetes', 'AKS', 'EKS', 'Azure Container Apps', 'OpenTelemetry', 'Health checks']) assert(visibleText(row).includes(target), `DevOps names ${target}`);
+  for (const target of ['Kubernetes', 'Azure', 'AWS', 'Your own servers', 'OpenTelemetry', 'Health checks']) assert(visibleText(row).includes(target), `DevOps names ${target}`);
 });
 
-test('software development is not tied to a technology', () => {
+test('software development covers web and mobile, and is not tied to a technology', () => {
   const development = content.services.items.find(item => item.title === 'Software development');
-  assert(!/\.NET|Angular/.test([development.tagline, development.text, ...development.points].join(' ')));
+  assert(!/\.NET|Angular|Swift|Kotlin/.test([development.tagline, development.text, ...development.points].join(' ')), 'No technology is named');
+  assert(development.points.some(point => /Native mobile apps for iOS and Android/.test(point)), 'Native mobile apps are part of what you get');
 });
 
 test('Platform Services shows the path of an engagement and ends there, without a call to action', () => {
@@ -289,14 +377,18 @@ test('the tighter scrolled masthead takes the same room, so the page does not fl
 
 test('hover bars start at the left edge of their cell and run its full width', () => {
   const css = read('css/site.css');
-  for (const selector of ['.pb-practice-grid > li', '.pb-card']) {
-    const escaped = selector.replace(/[.>]/g, '\\$&');
-    assert.match(css, new RegExp(`${escaped}::before \\{[^}]*left: var\\(--bar-edge\\); width: \\d+px;`), `${selector}: the short rule starts at the cell edge`);
-    assert.match(css, new RegExp(`${escaped}:hover::before \\{ width: calc\\(100% - var\\(--bar-edge\\)\\); \\}`), `${selector} fills its cell on hover`);
-  }
-  for (const row of ['service', 'question']) {
-    assert.match(css, new RegExp(`\\.pb-${row}::before \\{[^}]*left: 0; width: \\d+px;`), `A ${row} row: the short rule starts at the row edge`);
-    assert.match(css, new RegExp(`\\.pb-${row}:hover::before \\{ width: 100%; \\}`), `A ${row} row fills on hover`);
+  // One set of rules draws them all.
+  const selectors = ['.pb-practice-grid > li', '.pb-card', '.pb-service', '.pb-question'];
+  const rule = suffix => {
+    const start = css.indexOf(`${selectors.map(selector => selector + suffix).join(', ')} {`);
+    assert(start >= 0, `A shared rule for ${suffix || 'the cells and rows'}`);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  assert.match(rule(''), /--bar-edge: 0px; position: relative;/);
+  assert.match(rule('::before'), /left: var\(--bar-edge\); width: \d+px;/, 'The short rule starts at the edge');
+  assert.match(rule(':hover::before'), /width: calc\(100% - var\(--bar-edge\)\);/, 'It fills the cell or row on hover');
+  for (const selector of selectors) {
+    assert.equal(css.split(`${selector}::before`).length - 1, 1, `${selector} has no bar rule of its own`);
   }
   assert(!css.includes('--bar-from'), 'No bar starts part-way into its cell');
   assert(!/:hover::before \{[^}]*width: calc\(100% - \d+px\)/.test(css), 'No hover bar stops short of its cell');
@@ -309,6 +401,40 @@ test('each entry\'s reading meter follows its sticky aside from the start of the
   assert.equal((html.match(/data-scrub(?=[ >])/g) || []).length, entries, 'Only the entry text is measured, not the screens below it');
   const script = read('js/common.js');
   assert(script.includes("track.querySelector('[data-scrub-pin]')") && script.includes('clamp(travelled / travel, 0, 1)'));
+});
+
+test('structured data names the company, the site and each page, and on the homepage the products and services', () => {
+  const graph = file => JSON.parse(read(file).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const ofType = (nodes, type) => nodes.filter(node => node['@type'] === type);
+  const { site, products, services } = content;
+  const homeGraph = graph('index.html');
+  for (const nodes of [homeGraph, graph(site.casesReference)]) {
+    const [company] = ofType(nodes, 'Organization');
+    assert.equal(company.legalName, site.publisher.legalName);
+    assert.equal(company.url, site.publisher.url);
+    assert.deepEqual(company.sameAs, site.publisher.profiles);
+    assert(company.email && company.telephone && company.address.streetAddress, 'The company has its contact details');
+    assert.equal(ofType(nodes, 'WebSite')[0].publisher['@id'], company['@id']);
+    assert.equal(ofType(nodes, 'WebPage').length, 1, 'One page');
+  }
+  const [page] = ofType(homeGraph, 'WebPage');
+  assert.equal(page.url, site.url);
+  const software = ofType(homeGraph, 'SoftwareApplication');
+  assert.deepEqual(software.map(node => node.name), products.map(product => product.name));
+  for (const [index, node] of software.entries()) {
+    assert.equal(node.url, `${site.url}#spec-${products[index].id}`, 'A product is addressed by its entry');
+    assert.equal(node.featureList.length, products[index].features.length);
+    assert.equal(node.screenshot.length, products[index].screens.length);
+    assert(!/below|above/.test(node.description), 'The description reads on its own, away from the page');
+    assert(!node.offers && !node.aggregateRating && !node.operatingSystem, 'Nothing the page does not give');
+  }
+  const cases = software.find(node => node.name === 'Cases');
+  assert.equal(cases.softwareHelp['@id'], ofType(graph(site.casesReference), 'WebPage')[0]['@id'], 'Cases points to its technical reference');
+  const offered = ofType(homeGraph, 'Service');
+  assert.deepEqual(offered.map(node => node.name), services.items.map(item => item.title));
+  assert.deepEqual(page.about.map(node => node['@id']), [...software, ...offered].map(node => node['@id']), 'The homepage is about them');
+  assert.equal(graph(site.casesReference).length, 3, 'The reference page names only the company, the site and itself');
+  assert(!ofType(homeGraph, 'FAQPage').length, 'Questions is not marked up as quick answers');
 });
 
 test('pages resolve their references and keep basic accessibility', () => {

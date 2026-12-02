@@ -8,7 +8,11 @@
      03 Platform Services    development, integration, DevOps, support, fintech experience
 
    Product facts come from the product documents (Indice.Platform/docs/*-Product.md). Features the documents mark
-   "next release" are left out. */
+   "next release" are left out. What the shelf says is checked against the
+   code of the libraries, SDKs, templates and skills, and its packages against the registries that publish them.
+
+   Each fact has one home. Elsewhere, refer to it without repeating its details: the hero only sums up, a service says
+   what the team does with a capability, and an answer in Questions gives the reasoning. */
 
 const site = {
   title: 'INDICE Platform',
@@ -23,7 +27,23 @@ const site = {
   previewImage: { src: 'assets/og-image.png', width: 1200, height: 630 },
   github: 'https://github.com/indice-co/Indice.Platform',
   githubLabel: 'indice-co',
-  casesReference: 'cases-reference.html'
+  casesReference: 'cases-reference.html',
+  // The company behind the platform, for the structured data (JSON-LD) in each page's head. Every value is as
+  // www.indice.gr gives it; `profiles` are the company's pages elsewhere. It is not shown on the page.
+  publisher: {
+    name: 'INDICE',
+    legalName: 'INDICE S.A.',
+    url: 'https://www.indice.gr/',
+    email: 'contact@indice.gr',
+    telephone: '+30 2106985955',
+    address: { street: '22, Iakchou Str', city: 'Athens', postalCode: '11854', country: 'GR' },
+    profiles: [
+      'https://www.linkedin.com/company/indice-it-consulting/',
+      'https://www.facebook.com/indice.co/',
+      'https://www.instagram.com/indice_sa/',
+      'https://github.com/indice-co'
+    ]
+  }
 };
 
 const hero = {
@@ -34,43 +54,145 @@ const hero = {
   secondary: 'Request a demo',
   /* The three pillars, linked from the hero. `id` is the section each one opens; `role` says what the pillar is. */
   pillars: [
-    { id: 'platform', name: 'Platform Foundation', role: 'Open-source libraries', text: 'Open-source Indice libraries and years of engineering practice, under everything we build.' },
-    { id: 'products', name: 'Platform Suite', role: 'Six ready-made products', text: 'Agents, Cases, IAM, Messaging, Risk and Workers: six ready-made products for common business needs.' },
-    { id: 'services', name: 'Platform Services', role: 'Engineering and DevOps', text: 'Our engineers develop, integrate, release and support alongside your team, from first build to daily operation.' }
+    { id: 'platform', name: 'Platform Foundation', role: 'Open-source libraries', text: 'Proven building blocks and years of engineering practice, under everything we build.' },
+    { id: 'products', name: 'Platform Suite', role: 'Six ready-made products', text: 'Agents, Cases, IAM, Messaging, Risk and Workers, for common business needs.' },
+    { id: 'services', name: 'Platform Services', role: 'Engineering and DevOps', text: 'Our engineers develop, integrate, release and support your software alongside your team.' }
   ],
   facts: [
     { label: 'Deploy anywhere', value: 'Cloud or on-premises, on any OS, environment or orchestrator' },
     { label: 'Your data stores', value: 'PostgreSQL, SQL Server, Redis, Elastic' },
     { label: 'Observability', value: 'First-class OpenTelemetry' },
     { label: 'AI built in', value: 'Create, configure and automate AI agents and workflows' },
-    { label: 'Built with', value: '.NET and Angular' }
+    { label: 'Built with', value: '.NET, Angular, Swift and Kotlin' }
   ]
 };
 
 /* ---------- 01 Platform Foundation ---------- */
+/* The intro names the two parts of the foundation, the libraries and the expertise. The points are what it gives a
+   team: `text` is the benefit and `meta` holds the names, so neither repeats the other. The two parts then follow: the
+   libraries on the shelf, and the expertise as best practices. */
 const foundation = {
   label: 'Platform Foundation',
   title: 'The foundation every solution is built on.',
-  intro: 'The technological base of all our solutions: open-source Indice libraries, and the engineering expertise of the team that builds on them every day.',
+  intro: 'Proven open-source libraries that make software faster to build and more secure, and the engineering expertise of the team that builds on them every day.',
   items: [
-    { title: 'Indice open-source libraries', meta: 'NuGet · npm · GitHub', text: 'Proven, reusable building blocks that make software faster to build and more secure. They are published on NuGet and npm and developed in the open.' },
-    { title: 'Engineering expertise', meta: 'Experience · Practices', text: 'Years of software development experience and well-established company practices, carried into every library and every delivery.' },
-    { title: 'Start small, then scale', meta: 'Modular monolith · Microservices · Multitenancy', text: 'Begin with a single modular application and split it into services as you grow. Multitenant design is part of the foundation, so the same code can serve one organisation or many.' },
-    { title: 'Deploy anywhere', meta: 'Cloud · On-premises', text: 'Any operating system, environment or orchestrator: IIS, Nginx, Kubernetes, AKS, EKS, Azure Container Apps and Azure Web Apps.' },
-    { title: 'Your choice of data store', meta: 'Relational · Document', text: 'Use the stores you already run: major relational databases such as PostgreSQL and SQL Server, and document stores such as Redis and Elastic.' },
-    { title: 'Observable from day one', meta: 'OpenTelemetry', text: 'Traces, metrics and logs through first-class OpenTelemetry integration, into the monitoring tools you already use.' },
-    { title: 'Enterprise-standard technology', meta: '.NET · Angular', text: 'Built on .NET and Angular, technologies your team can hire for, support and keep for the long term.' }
+    { title: 'Start small, then scale', meta: 'Modular monolith · Microservices · Multitenancy', text: 'Begin with a single application and split it into services as you grow. The same code can serve one organisation or many.' },
+    { title: 'Deploy anywhere', meta: 'IIS · Nginx · Kubernetes · AKS · EKS · Azure Container Apps · Azure Web Apps', text: 'In the cloud or on your own infrastructure, on any operating system, environment or orchestrator.' },
+    { title: 'Your choice of data store', meta: 'PostgreSQL · SQL Server · Redis · Elastic', text: 'Keep the stores you already run: any major relational database, and document stores beside it.' },
+    { title: 'Observable from day one', meta: 'OpenTelemetry', text: 'Traces, metrics and logs go straight into the monitoring tools you already use.' },
+    { title: 'Enterprise-standard technology', meta: '.NET · Angular · Swift · Kotlin', text: 'For the server, the web, iOS and Android: technologies your team can hire for, support and keep for the long term.' }
   ],
+  /* What Indice has already built, as an index. A group is an area, and `color` is the colour of its rule. A project is
+     a repository: its `name`, its `subject` and its `parts`. A part with `on` is published, and links to its page in
+     that registry: the registry's `url` followed by the part's `id`. A part without it has no link. An area is closed to
+     start with, unless it has `open`; its row names its projects. Indice.Platform
+     and Indice.Skills are given by their repository alone: the libraries' capabilities are described later in the
+     pillar, and the skills are installed from the repository. */
+  shelf: {
+    label: 'Libraries and tools',
+    title: 'Start from our shelf.',
+    intro: 'The libraries, SDKs, templates and AI skills we have already built, and where to get them.',
+    registries: {
+      nuget: { name: 'NuGet', url: 'https://www.nuget.org/packages/' },
+      npm: { name: 'npm', url: 'https://www.npmjs.com/package/' },
+      jitpack: { name: 'JitPack', url: 'https://jitpack.io/#indice-co/' },
+      // A Swift package has no registry page of its own: Swift Package Manager installs it from its repository.
+      swift: { name: 'Swift package', url: 'https://github.com/indice-co/' },
+      github: { name: 'GitHub', url: 'https://github.com/indice-co/' }
+    },
+    groups: [
+      {
+        label: 'Server',
+        color: '#3346a8',
+        open: true,
+        projects: [
+          {
+            name: 'Indice.Platform', subject: 'Server libraries',
+            text: 'The libraries our six products are built on, ready for your own APIs and background workers.',
+            parts: [{ id: 'Indice.Platform', on: 'github', text: 'The source, with its documentation and samples' }]
+          },
+          {
+            name: 'Indice.DotNet.Templates', subject: 'Project templates',
+            text: 'One command creates a working project with our libraries already connected: a web API, a background worker, or a host for any of the six products.',
+            parts: [{ id: 'Indice.DotNet.Templates.Web', on: 'nuget', text: 'Every template, in one package' }]
+          },
+          {
+            name: 'Indice.Cryptography', subject: 'Certificates and signing',
+            text: 'Creates, checks and manages the certificates that PSD2 requires, and signs HTTP messages.',
+            parts: [{ id: 'Indice.Cryptography', on: 'nuget', text: 'Certificates, keys and message signing' }]
+          },
+          {
+            name: 'EDI.Net', subject: 'Business documents',
+            text: 'Reads and writes the EDI documents that companies exchange, such as orders and invoices.',
+            parts: [{ id: 'indice.Edi', on: 'nuget', text: 'EDIFACT, X12 and TRADACOMS' }]
+          }
+        ]
+      },
+      {
+        label: 'Web',
+        color: '#a11d45',
+        projects: [
+          {
+            name: 'Indice.Angular', subject: 'Web libraries',
+            text: 'What a web application needs before its own features.',
+            parts: [
+              { id: '@indice/ng-auth', on: 'npm', text: 'OpenID Connect sign-in and protected routes' },
+              { id: '@indice/ng-config', on: 'npm', text: 'One build for every environment' },
+              { id: '@indice/ng-components', on: 'npm', text: 'Page layouts, lists, search, date pickers and more' }
+            ]
+          }
+        ]
+      },
+      {
+        label: 'Mobile',
+        color: '#1c6b5c',
+        projects: [
+          // The IAM sign-in SDKs are separate repositories, one for each system, so each is its own project.
+          {
+            name: 'Indice.Identity.iOS', subject: 'IAM sign-in SDK for iOS',
+            text: 'Connects an iOS app to IAM: registration, sign-in, account details and trusted devices, with a PIN or biometrics.',
+            parts: [{ id: 'Indice.Identity.iOS', on: 'swift', text: 'In Swift' }]
+          },
+          {
+            name: 'Indice.Identity.Android', subject: 'IAM sign-in SDK for Android',
+            text: 'Connects an Android app to IAM: registration, sign-in, account details and trusted devices, with a PIN or biometrics.',
+            parts: [{ id: 'Indice.Identity.Android', on: 'jitpack', text: 'In Kotlin' }]
+          },
+          {
+            name: 'Indice.Swift.Networking', subject: 'Networking for iOS',
+            text: 'A lightweight way for iOS and macOS apps to call APIs and receive live updates.',
+            parts: [
+              { id: 'Indice.Swift.Networking', on: 'swift', text: 'HTTP client and event streams' },
+              { id: 'Indice.HTTP.Swift', on: 'swift', text: 'Building requests, for any HTTP client' }
+            ]
+          }
+        ]
+      },
+      {
+        label: 'AI',
+        color: '#c2410c',
+        projects: [
+          {
+            name: 'Indice.Skills', subject: 'Skills for coding agents',
+            text: 'Our engineering knowledge, packaged for AI coding agents, so that the code they write is written the platform way.',
+            parts: [{ id: 'Indice.Skills', on: 'github', text: 'The skills, and how to install them' }]
+          }
+        ]
+      }
+    ]
+  },
+  /* The practices the libraries carry. What already has a point above (modular design, multitenancy, OpenTelemetry) is
+     not listed again. */
   practices: {
-    label: 'Best practices, built in',
+    label: 'Engineering expertise',
     title: 'Build on what we have already solved.',
-    intro: 'Run high-throughput APIs, workers and agents securely. Connect your services to the outside world. Secure and harden your product. The libraries carry the practices, so your team does not rebuild them for every project.',
+    intro: 'Run high-throughput APIs, workers and agents, connect them to the outside world, and secure and harden your product. These best practices come with the libraries, so your team does not rebuild them for every project.',
     groups: [
       { title: 'Security and hardening', items: ['Rate limiting', 'IP restrictions', 'OWASP hardening: HSTS, secure headers, CSP', 'Input validation', 'Cryptography extensions', 'Least privilege'] },
       { title: 'Identity and access', items: ['Authentication extensions', 'Authorization extensions', 'Backend for frontend (BFF)', 'mTLS extensions', 'PSD2'] },
-      { title: 'Architecture', items: ['Modular monolith or microservices', 'Multitenant design', 'Outbox', 'Mediator with platform events', 'OpenAPI 3.1 generation', 'SignalR extensions'] },
+      { title: 'Architecture', items: ['Outbox', 'Mediator with platform events', 'OpenAPI 3.1 generation', 'SignalR extensions'] },
       { title: 'Background processing', items: ['Job scheduling', 'Pipelines and queues', 'Distributed locks', 'Leader election'] },
-      { title: 'Operations and audit', items: ['Native OpenTelemetry', 'Audit logs', 'IP geolocation'] },
+      { title: 'Operations and audit', items: ['Audit logs', 'IP geolocation'] },
       { title: 'Integration SDK', items: ['Apple', 'GovGR and EU services', 'Email providers', 'SMS gateways', 'Push notification providers'] }
     ]
   }
@@ -80,10 +202,12 @@ const foundation = {
 const plate = {
   label: 'Plate I',
   title: 'One foundation under every product.',
-  text: 'Every product in the suite is assembled from the same open-source Indice libraries, so the product you add next, or the one you build yourself, joins the same identity, hosting and extension patterns.',
+  text: 'Every product in the suite is assembled from the same libraries, so the product you add next, or the one you build yourself, joins the same identity, hosting and extension patterns.',
   core: ['Indice', 'Platform'],
-  /* Short labels: they turn around the core, and a long one runs into it. */
-  ring: ['.NET', 'Angular', 'OpenID Connect', 'OTel', 'OpenAPI']
+  /* Short labels: they turn around the core, and a long one runs into it or into its neighbours. The longest label
+     (OpenID Connect) sits between the two shortest for the same reason; the list is a ring, so its last label is
+     beside its first. */
+  ring: ['.NET', 'Angular', 'Swift', 'OpenAPI', 'Kotlin', 'OTel', 'OpenID Connect']
 };
 
 /* ---------- 02 Platform Suite ---------- */
@@ -93,7 +217,7 @@ const suite = {
   intro: 'Ready-made products for common business needs: AI agents, case workflows, identity, messaging, risk scoring and background processing. Adopt one, combine several, or build your own product on top of them.',
   guideLabel: 'Product by product',
   guideTitle: 'What each product does',
-  guideIntro: 'What each product does, the features that set it apart and what it looks like in use.'
+  guideIntro: 'How each one works, the features that set it apart and what it looks like in use.'
 };
 
 /* Listed in page order. Each product: what it does (`summary`, `does`), its standout features and its screens.
@@ -119,7 +243,7 @@ const products = [
     ],
     features: [
       { title: 'Register an agent, get a product', text: 'A new agent is its own logic plus a description. Routing, streaming, history, the chat interface and usage limits are already there.' },
-      { title: 'Human in the loop', text: 'A workflow pauses for a choice, a one-time code or a confirmation. The pause survives restarts and resumes when the answer comes.' },
+      { title: 'Human in the loop', text: 'People keep the decisions that are theirs. A waiting workflow survives restarts, so an answer can come later.' },
       { title: 'Tools through MCP', text: 'Agents act on other systems through Model Context Protocol servers. Cases and IAM already work as tool servers.' },
       { title: 'Settings, not code', text: 'Prompts, the assistant’s identity and usage limits are templates and settings. So is the model: Azure OpenAI, Azure AI Foundry, OpenAI or one you host.' },
       { title: 'Grounded, cited answers', text: 'The knowledge agent answers from the documents you ingest, lists its sources, and declines when they cannot support an answer.' },
@@ -318,7 +442,7 @@ const products = [
 const services = {
   label: 'Platform Services',
   title: 'A partner from first build to daily operation.',
-  intro: 'The team behind the foundation and the suite works on your project. We build your own solutions on top of the platform or beside it, connect them to the systems you already have, release them to the cloud or to your own infrastructure, and keep everything running after go-live.',
+  intro: 'The team behind the foundation and the suite works on your project. We build your own solutions, for web and mobile, on top of the platform or beside it, connect them to the systems you already have, release them to the cloud or to your own infrastructure, and keep everything running after go-live.',
   /* Plate II: the products stacked on the foundation, drawn from the product list. The next place is the client's. */
   plate: {
     label: 'Plate II',
@@ -335,12 +459,11 @@ const services = {
     {
       title: 'Software development',
       tagline: 'Tailored to you, built on what already works.',
-      text: 'Software designed around your needs, on the same foundation as our own products. Identity, messaging, workflows and background jobs are already solved, so the effort goes into what is specific to your business.',
+      text: 'Software designed around your needs, on the same foundation as our own products. Identity, messaging, workflows and background jobs are already solved, so the effort goes into what sets your business apart.',
       pointsLabel: 'What you get',
       points: [
         'Your own product, SaaS or ecosystem, on top of the suite or beside it',
-        'A single modular application to start, split into services as you grow',
-        'Multitenant design, for one organisation or many',
+        'Native mobile apps for iOS and Android, on the same sign-in and APIs as the web',
         'AI agents and automated workflows, where they help'
       ]
     },
@@ -351,23 +474,23 @@ const services = {
       pointsLabel: 'What you get',
       points: [
         'Products fitted to your processes through extension points: risk rules, workflow steps, sign-in steps and message providers',
-        'An integration SDK for Apple, GovGR and EU services, and for email, SMS and push providers',
-        'APIs described with OpenAPI 3.1, for your own applications to call',
+        'Connections to outside services, through the integration SDK in the foundation',
+        'Documented APIs for your own applications to call',
         'Cases and IAM available as tools for your AI agents'
       ]
     },
     {
       title: 'DevOps',
       tagline: 'Released with care, monitored continuously.',
-      text: 'How software reaches production matters as much as how it is written. Our DevOps practice covers cloud infrastructure, release management and monitoring: proven methods that keep your applications stable and available, in the cloud or on your own infrastructure.',
+      text: 'How software reaches production matters as much as how it is written. Our DevOps practice covers cloud infrastructure, release management and monitoring: proven methods that keep your applications stable and available.',
       pointsLabel: 'What it covers',
       groups: [
         {
           title: 'Cloud',
           points: [
-            'Kubernetes, AKS, EKS, Azure Container Apps and Azure Web Apps',
-            'Your own infrastructure as well: IIS or Nginx, on any operating system',
-            'Several instances side by side, kept in step by distributed locks and leader election'
+            'Kubernetes and managed cloud services, on Azure or AWS',
+            'Your own servers as well, on any operating system',
+            'Several instances side by side, without running the same task twice'
           ]
         },
         {
@@ -381,7 +504,7 @@ const services = {
         {
           title: 'Monitoring',
           points: [
-            'Traces, metrics and logs through OpenTelemetry, into the monitoring tools you already use',
+            'Continuous monitoring through OpenTelemetry, in your own tools',
             'Health checks on databases, storage and queues',
             'A warning when messages keep failing, or a scheduled task runs long or misses its schedule'
           ]
@@ -420,8 +543,8 @@ const services = {
       { title: 'Consult', text: 'We start from what you want to build, the systems you already have and the regulations you work under.' },
       { title: 'Design', text: 'Together we shape the solution: which products fit, what is integrated and what is built new.' },
       { title: 'Build', text: 'Our engineers develop and integrate, alongside your team or delivering the whole solution.' },
-      { title: 'Launch', text: 'We release it to the cloud or to your own infrastructure, monitored from the first day.' },
-      { title: 'Operate', text: 'We stay on with new features, security updates and technical assistance.' }
+      { title: 'Launch', text: 'We release it, with monitoring in place from the first day.' },
+      { title: 'Operate', text: 'We keep it running, and keep improving it with you.' }
     ]
   }
 };
@@ -436,8 +559,8 @@ const faq = {
       q: 'Do we adopt a product, or build our own?',
       short: 'Both, in whichever order suits you.',
       paragraphs: [
-        'Each product in the suite stands on its own, so you can start with one: IAM for sign-in, Cases for a back-office process, Messaging for notifications. You fit it to your organisation without forking it, through configuration and through extension points such as risk rules, workflow steps, sign-in steps and message providers, and by replacing pages and interface text.',
-        'What is specific to your business is built new, on the same open-source foundation the products are built on. Every product you add, and everything you build, reuses the same hosting, identity and extension patterns, so the second step is easier than the first.'
+        'Each product in the suite stands on its own, so you can start with one: IAM for sign-in, Cases for a back-office process, Messaging for notifications. You fit it to your organisation without forking it, through configuration, extension points, and pages and text that you can replace.',
+        'What is specific to your business is built new, on the foundation the products share. Start with a product and build beside it later, or build first and add a product when you need one. Either way, each step starts from what the last one put in place.'
       ],
       see: { href: '#products', label: 'See the Platform Suite' }
     },
@@ -445,8 +568,8 @@ const faq = {
       q: 'How much of it stays in our hands?',
       short: 'Where it runs, where the data lives and which vendors it talks to are your decisions.',
       paragraphs: [
-        'The platform runs in the cloud or on your own infrastructure, on any operating system, environment or orchestrator. It keeps its data in databases you host: PostgreSQL or SQL Server, with Redis and Elastic where a document store fits. In IAM, tokens are signed with your own certificate. In Risk, IP addresses are resolved on your own servers and lookups never leave the host.',
-        'The foundation libraries are open source, published on NuGet and npm and developed in the open. The products speak open standards, OpenID Connect and OAuth2, OpenAPI 3.1, OpenTelemetry and the Model Context Protocol, so standard applications and tools connect to them. Email, SMS and push providers are settings, and so is the AI model.'
+        'The platform runs on the infrastructure you choose and keeps its data in databases you host. In IAM, tokens are signed with your own certificate. In Risk, IP addresses are resolved on your own servers, so those lookups never reach an outside service.',
+        'The foundation libraries are open source, so you can read the code you depend on. The products speak open standards, OpenID Connect and OAuth2, OpenAPI 3.1, OpenTelemetry and the Model Context Protocol, so standard applications and tools connect to them. Email, SMS and push providers are settings, and so is the AI model.'
       ],
       see: { href: '#platform', label: 'See the Platform Foundation' }
     },
@@ -454,8 +577,8 @@ const faq = {
       q: 'Where does AI fit in, and how far can we trust it?',
       short: 'Agents is the suite’s AI product, and it is built to face customers.',
       paragraphs: [
-        'Agents is a tool for creating, configuring and automating AI agents and workflows. A router picks the right agent for each message: to answer from your documents and list its sources, to act in your systems through tools, or to guide someone through a multi-step flow. Cases and IAM already work as its tools, and you choose the model: Azure OpenAI, Azure AI Foundry, OpenAI or one you host.',
-        'The controls matter as much as the model. The knowledge agent declines when your documents cannot support an answer. A workflow pauses for a person when it needs a choice, a one-time code or a confirmation. A one-time code comes before any personal record, personal data is masked before it reaches the model, and usage limits are settings.'
+        'Agents is a tool for creating, configuring and automating AI agents and workflows. They can answer questions, act in your other systems or guide someone through a process, for customers and for staff. You choose the model behind them, including one you host yourself.',
+        'The controls matter as much as the model. The knowledge agent declines when your documents cannot support an answer. A workflow can wait for a person before it goes on, and customers confirm who they are before they see a personal record. The model never sees unmasked personal data, and you set the usage limits.'
       ],
       see: { href: '#spec-agents', label: 'See Agents' }
     },
@@ -464,7 +587,7 @@ const faq = {
       short: 'We stay on, and much of the daily change never needs a release.',
       paragraphs: [
         'Day-to-day change is in the hands of your own operators. They adjust risk limits from the console, design and publish workflows in the browser, edit message templates beside a live preview, and requeue or pause background work from a dashboard.',
-        'The rest we carry with you: releases, monitoring, new features as your requirements change, regular security updates with CVE patching, and immediate technical assistance. Traces, metrics and logs go through OpenTelemetry into the monitoring tools you already use, so your team sees what ours sees.'
+        'The rest we carry with you, from releases and monitoring to new features, security updates and technical assistance. Monitoring data goes into the tools your team already uses, so your people see what ours see.'
       ],
       see: { href: '#services', label: 'See Platform Services' }
     }

@@ -191,9 +191,35 @@
   .pb-toc-sub a span { color: var(--fg-subtle); font-weight: 700; }
   .pb-toc-sub a:hover { border-color: var(--rule); background: var(--surface-raised); }
 
+  /* ---------- Shared: the column grid, hover bars, point lists and the space between a chapter's parts ---------- */
+  .pb-hero, .pb-platform-body, .pb-entry-main, .pb-services-lead, .pb-service, .pb-question, .pb-catalog-toggle, .pb-catalog-body {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px;
+  }
+  .pb-platform-body, .pb-service, .pb-question { align-items: start; }
+  .pb-shelf-part, .pb-practices, .pb-services-part { margin-top: clamp(72px, 9vw, 112px); }
+  /* Hover bars: a short rule starts at the left edge of a cell or row and, on hover, grows to its right edge. --bar-edge
+     is that left edge: -1px where the cell has a left border, so the bar starts on the border and not after it. A
+     product card's bar is in the product's colour (--tone). */
+  .pb-practice-grid > li, .pb-card, .pb-service, .pb-question {
+    --bar-edge: 0px; position: relative; border-bottom: 1px solid var(--border);
+  }
+  .pb-practice-grid > li::before, .pb-card::before, .pb-service::before, .pb-question::before {
+    content: ''; position: absolute; top: -1px; left: var(--bar-edge); width: 56px; height: 3px;
+    background: var(--tone, var(--accent-mark)); transition: width .7s var(--ease-out);
+  }
+  .pb-practice-grid > li:hover::before, .pb-card:hover::before, .pb-service:hover::before, .pb-question:hover::before {
+    width: calc(100% - var(--bar-edge));
+  }
+  /* What a service gives, beside its text or in groups below it: each point under a thin rule, marked with a dash. */
+  .pb-service-points li, .pb-service-groups li li {
+    position: relative; padding: 11px 0 11px 24px; border-top: 1px solid var(--border); font-size: 15.5px; line-height: 1.45;
+  }
+  .pb-service-points li::before, .pb-service-groups li li::before {
+    content: ''; position: absolute; left: 0; top: 21px; width: 11px; height: 2px; background: var(--accent-mark);
+  }
+
   /* ---------- Hero ---------- */
   .pb-hero {
-    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px;
     max-width: var(--wrap); margin: 0 auto; padding: clamp(34px, 4vw, 56px) var(--pad) 0;
   }
   .pb-hero-main { grid-column: 1 / span 8; }
@@ -286,7 +312,6 @@
     color: var(--fg); text-wrap: pretty;
   }
 
-  .pb-platform-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
   .pb-platform-body .pb-standfirst { grid-column: 1 / span 5; position: sticky; top: calc(var(--mast-h) + 32px); }
   .pb-points { grid-column: 7 / -1; border-top: 1px solid var(--rule); }
   .pb-points li { display: grid; grid-template-columns: 54px 1fr; gap: 12px; padding: 24px 0; border-bottom: 1px solid var(--border); }
@@ -296,18 +321,9 @@
   .pb-point-meta { display: block; margin-top: 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-subtle); }
 
   /* ---------- §01 best practices: the capabilities the libraries carry, in groups ---------- */
-  .pb-practices { margin-top: clamp(72px, 9vw, 112px); }
   .pb-practice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
-  /* Hover bars (practice groups and product cards): a short rule starts at the cell's left edge and, on hover, grows
-     to the cell's right edge. --bar-edge is that left edge: -1px where the cell has a left border, so the bar starts
-     on the border and not after it. */
-  .pb-practice-grid > li { --bar-edge: 0px; position: relative; padding: 28px 28px 30px 0; border-bottom: 1px solid var(--border); }
+  .pb-practice-grid > li { padding: 28px 28px 30px 0; }
   .pb-practice-grid > li:not(:nth-child(3n + 1)) { --bar-edge: -1px; padding-left: 28px; border-left: 1px solid var(--border); }
-  .pb-practice-grid > li::before {
-    content: ''; position: absolute; top: -1px; left: var(--bar-edge); width: 48px; height: 3px; background: var(--accent-mark);
-    transition: width .7s var(--ease-out);
-  }
-  .pb-practice-grid > li:hover::before { width: calc(100% - var(--bar-edge)); }
   .pb-practice-grid h4 { font-size: 24px; font-weight: 300; line-height: 1.15; letter-spacing: -.03em; }
   .pb-practice-grid ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .pb-practice-grid ul li {
@@ -315,16 +331,50 @@
     font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--fg-muted);
   }
 
+  /* ---------- §01 index: what Indice has already built, as a plain list of names and packages ---------- */
+  /* Each area is a row of the column grid: its name on the left, under a short rule in its colour, and its projects on
+     the right, each with its subject, its packages and where they are published. */
+  /* Each area opens on its own. Closed, its row names its projects; open, the names give way to
+     the list, and the arrow turns. */
+  .pb-catalog-toggle { align-items: baseline; padding: 24px 0; cursor: pointer; list-style: none; transition: color .2s; }
+  .pb-catalog-toggle::-webkit-details-marker { display: none; }
+  .pb-catalog-toggle:hover { color: var(--accent); }
+  .pb-catalog-toggle:focus-visible { outline-offset: 4px; }
+  .pb-catalog-names { grid-column: 3 / 11; font-size: 16px; color: var(--fg-muted); }
+  .pb-catalog-group[open] .pb-catalog-names { visibility: hidden; }
+  .pb-catalog-arrow { grid-column: 11 / -1; justify-self: end; display: inline-flex; color: var(--accent); }
+  .pb-catalog-arrow .icon-arrow { flex: none; transition: transform .3s var(--ease-out); }
+  .pb-catalog-group[open] .pb-catalog-arrow .icon-arrow { transform: rotate(180deg); }
+  .pb-catalog { border-top: 1px solid var(--rule); }
+  .pb-catalog-group { border-bottom: 1px solid var(--rule); }
+  .pb-catalog-body { padding: 4px 0 8px; }
+  .pb-catalog-area { grid-column: 1 / 3; font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+  .pb-catalog-toggle:hover .pb-catalog-area { color: var(--accent); }
+  .pb-catalog-area::before { content: ''; display: block; width: 28px; height: 4px; margin: 8px 0 12px; background: var(--area); }
+  .pb-catalog-list { grid-column: 3 / -1; }
+  .pb-catalog-item {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 1.4fr); grid-template-rows: auto 1fr; gap: 4px 32px; align-items: start;
+    padding: 0 0 22px;
+  }
+  .pb-catalog-item + .pb-catalog-item { padding-top: 22px; border-top: 1px solid var(--border); }
+  .pb-catalog-item h5 { grid-column: 1; font-size: 24px; font-weight: 300; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  .pb-catalog-subject { grid-column: 1; font-size: 14px; color: var(--fg-muted); }
+  .pb-catalog-parts { grid-area: 1 / 2 / span 2; display: flex; flex-wrap: wrap; gap: 8px; align-self: start; padding-top: 3px; }
+  .pb-catalog-parts span, .pb-catalog-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-raised); font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--fg-muted);
+  }
+  .pb-catalog-link { color: var(--fg); transition: border-color .2s, color .2s; }
+  .pb-catalog-link .icon-arrow { color: var(--accent); transition: transform .3s var(--ease-out); }
+  .pb-catalog-link:hover { border-color: var(--accent); color: var(--accent); }
+  .pb-catalog-link:hover .icon-arrow { transform: translate(2px, -2px); }
+  .pb-catalog-where { grid-area: 1 / 3 / span 2; align-self: start; padding-top: 8px; text-align: right; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--fg-subtle); }
+
   /* ---------- §02 suite cards ---------- */
   .pb-suite-intro { max-width: none; margin-bottom: 48px; }
   .pb-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
-  .pb-card { --bar-edge: 0px; position: relative; display: flex; flex-direction: column; gap: 12px; padding: 34px 36px 30px 0; border-bottom: 1px solid var(--border); }
+  .pb-card { display: flex; flex-direction: column; gap: 12px; padding: 34px 36px 30px 0; }
   .pb-card:nth-child(even) { --bar-edge: -1px; padding: 34px 0 30px 36px; border-left: 1px solid var(--border); }
-  .pb-card::before {
-    content: ''; position: absolute; top: -1px; left: var(--bar-edge); width: 56px; height: 3px; background: var(--tone);
-    transition: width .7s var(--ease-out);
-  }
-  .pb-card:hover::before { width: calc(100% - var(--bar-edge)); }
   .pb-card-fig { font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fg-subtle); }
   .pb-card-logo .product-logo { width: auto; height: 38px; transition: transform .5s var(--ease-out); }
   .pb-card:hover .pb-card-logo .product-logo { transform: translateX(6px); }
@@ -353,7 +403,6 @@
   /* Entries are separated by a heavy rule that sits 80px below the previous entry's screen library. */
   .pb-entry { padding: 56px 0 0; border-top: 3px solid var(--rule); }
   .pb-entry + .pb-entry { margin-top: 80px; }
-  .pb-entry-main { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px; }
   .pb-entry-aside { position: sticky; top: calc(var(--mast-h) + 28px); grid-column: 1 / span 4; align-self: start; padding-left: 22px; }
   /* Fills as the entry is read: --scrub is how far the sticky aside has travelled down the entry's text (data-scrub),
      so the meter is empty when the text starts and full when it ends. */
@@ -501,7 +550,7 @@
 
   /* ---------- §03 services ---------- */
   /* The chapter opens with the offer beside Plate II: the products stacked on the foundation. */
-  .pb-services-lead { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 40px 32px; align-items: center; }
+  .pb-services-lead { row-gap: 40px; align-items: center; }
   .pb-services-lead .pb-standfirst { grid-column: 1 / span 5; }
   .pb-wall { grid-column: 6 / -1; margin-left: 32px; }
   .pb-wall-svg { width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
@@ -527,22 +576,12 @@
   .pb-block { transition: opacity .5s var(--ease-out) calc(.2s + var(--i) * 110ms), translate .7s var(--ease-out) calc(.2s + var(--i) * 110ms); }
   .reveal-ready .pb-wall:not(.is-revealed) .pb-block { opacity: 0; translate: 0 -28px; }
 
-  .pb-services-part { margin-top: clamp(72px, 9vw, 112px); }
   .pb-services-part .pb-guide-title { max-width: 22ch; text-wrap: balance; }
   /* Narrow enough that "Consult with us, design with us, build with us." sets one clause to a line. */
   .pb-services-path .pb-guide-title { max-width: 13ch; }
-  /* Each service is a row: its number, what it is, and what it gives. The bar above a row grows like the other hover
-     bars, from the row's left edge to its right edge. */
+  /* Each service is a row: its number, what it is, and what it gives. */
   .pb-service-list { border-top: 1px solid var(--rule); }
-  .pb-service {
-    position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px; align-items: start;
-    padding: 40px 0 46px; border-bottom: 1px solid var(--border);
-  }
-  .pb-service::before {
-    content: ''; position: absolute; top: -1px; left: 0; width: 56px; height: 3px; background: var(--accent-mark);
-    transition: width .7s var(--ease-out);
-  }
-  .pb-service:hover::before { width: 100%; }
+  .pb-service { padding: 40px 0 46px; }
   .pb-service-no {
     grid-column: 1 / span 2; font-size: 72px; font-weight: 200; line-height: .9; letter-spacing: -.05em; color: var(--accent);
     transition: transform .6s var(--ease-out), font-weight .6s;
@@ -554,8 +593,6 @@
   .pb-service-main p:not(.pb-service-tagline) { margin-top: 12px; font-size: 16.5px; color: var(--fg-muted); }
   .pb-service-points { grid-column: 8 / -1; }
   .pb-service h5 { margin: 10px 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fg-subtle); }
-  .pb-service-points li { position: relative; padding: 11px 0 11px 24px; border-top: 1px solid var(--border); font-size: 15.5px; line-height: 1.45; }
-  .pb-service-points li::before { content: ''; position: absolute; left: 0; top: 21px; width: 11px; height: 2px; background: var(--accent-mark); }
   /* A service with groups of points (DevOps): its text runs wider, and the groups are set across the row below it, a
      column a group, each under a rule in the accent colour. */
   .pb-service-wide .pb-service-main { grid-column: 3 / -1; max-width: 62ch; }
@@ -564,8 +601,6 @@
   .pb-service-groups > ul > li { padding-top: 16px; border-top: 2px solid var(--accent-mark); }
   .pb-service h6 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
   .pb-service-groups li ul { margin-top: 12px; }
-  .pb-service-groups li li { position: relative; padding: 11px 0 11px 24px; border-top: 1px solid var(--border); font-size: 15.5px; line-height: 1.45; }
-  .pb-service-groups li li::before { content: ''; position: absolute; left: 0; top: 21px; width: 11px; height: 2px; background: var(--accent-mark); }
 
   /* The path an engagement follows: five steps along one line, each marked where it starts. The line is drawn step by
      step as the steps come into view, and fades out after the last one: operation goes on. */
@@ -588,18 +623,9 @@
 
   /* ---------- Questions ---------- */
   /* Four questions, each answered at length. The question stays in view on the left while its answer is read on the
-     right: the answer in one line, then the reasoning, then a link to the part of the page that shows it. The bar
-     above a question grows like the other hover bars. */
+     right: the answer in one line, then the reasoning, then a link to the part of the page that shows it. */
   .pb-questions { border-top: 1px solid var(--rule); }
-  .pb-question {
-    position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px; align-items: start;
-    padding: 48px 0 56px; border-bottom: 1px solid var(--border);
-  }
-  .pb-question::before {
-    content: ''; position: absolute; top: -1px; left: 0; width: 56px; height: 3px; background: var(--accent-mark);
-    transition: width .7s var(--ease-out);
-  }
-  .pb-question:hover::before { width: 100%; }
+  .pb-question { padding: 48px 0 56px; }
   .pb-question-head { grid-column: 1 / span 5; position: sticky; top: calc(var(--mast-h) + 32px); }
   .pb-question-no { display: block; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--accent); }
   .pb-question h3 { margin-top: 14px; max-width: 15ch; font-size: clamp(32px, 3.5vw, 50px); font-weight: 300; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
@@ -808,6 +834,16 @@
     .pb-entry-meter::after { transform: none; }
     .pb-entry-body { margin-top: 12px; }
     .pb-gallery-hint { flex-basis: 100%; }
+    .pb-catalog-toggle { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+    .pb-catalog-area { grid-column: 1; }
+    .pb-catalog-arrow { grid-area: 1 / 2; }
+    .pb-catalog-names { grid-column: 1 / -1; margin-top: 4px; font-size: 14.5px; }
+    .pb-catalog-group[open] .pb-catalog-names { display: none; }
+    .pb-catalog-body { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    .pb-catalog-list { grid-column: 1; }
+    .pb-catalog-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; }
+    .pb-catalog-where { grid-area: 1 / 2; padding-top: 6px; }
+    .pb-catalog-parts { grid-area: auto / 1 / auto / -1; margin-top: 12px; }
     .pb-services-lead { grid-template-columns: minmax(0, 1fr); }
     .pb-services-lead .pb-standfirst, .pb-wall { grid-column: 1; margin-left: 0; }
     .pb-wall { max-width: 640px; }

@@ -127,7 +127,7 @@ const previewTags = ({ title, description, page }) => {
   const alt = `${site.title}: the platform core with ${new Intl.ListFormat('en-GB').format(products.map(p => p.name))} around it.`;
   return [
     ['og:type', 'website'], ['og:site_name', site.title], ['og:title', title], ['og:description', description],
-    ['og:url', new URL(page === 'index.html' ? '' : page, site.url).href],
+    ['og:url', pageUrl(page)],
     ['og:image', imageUrl], ['og:image:type', 'image/png'], ['og:image:width', image.width], ['og:image:height', image.height],
     ['og:image:alt', alt]
   ].map(([property, value]) => `<meta property="${property}" content="${escape(value)}">`)
@@ -136,8 +136,44 @@ const previewTags = ({ title, description, page }) => {
     .join('\n  ');
 };
 
+/* Structured data (JSON-LD, schema.org): what search engines and AI assistants read to learn who publishes the site
+   and what a page is about. Every page names the company, the site and itself; a page adds the things it presents as
+   `entities` (the homepage adds the products and the services), and they become what the page is about. Like the
+   preview tags it needs absolute URLs. Each node has an `@id`, so the nodes refer to each other, and a node on one
+   page to a node on another, without repeating their details. */
+const pageUrl = page => new URL(page === 'index.html' ? '' : page, site.url).href;
+const absoluteUrl = file => new URL(file, site.url).href;
+const publisherId = `${site.publisher.url}#organization`;
+const websiteId = `${site.url}#website`;
+const publisherRef = { '@id': publisherId };
+const structuredData = ({ title, description, page, entities = [] }) => {
+  const { publisher, previewImage: image } = site;
+  const url = pageUrl(page);
+  const graph = [
+    {
+      '@type': 'Organization', '@id': publisherId, name: publisher.name, legalName: publisher.legalName, url: publisher.url,
+      logo: absoluteUrl(site.icon), email: publisher.email, telephone: publisher.telephone,
+      address: {
+        '@type': 'PostalAddress', streetAddress: publisher.address.street, addressLocality: publisher.address.city,
+        postalCode: publisher.address.postalCode, addressCountry: publisher.address.country
+      },
+      sameAs: publisher.profiles
+    },
+    { '@type': 'WebSite', '@id': websiteId, url: site.url, name: site.title, description: site.description, inLanguage: 'en', publisher: publisherRef },
+    {
+      '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description, inLanguage: 'en',
+      isPartOf: { '@id': websiteId }, publisher: publisherRef,
+      primaryImageOfPage: { '@type': 'ImageObject', url: absoluteUrl(image.src), width: image.width, height: image.height },
+      ...(entities.length ? { about: entities.map(entity => ({ '@id': entity['@id'] })) } : {})
+    },
+    ...entities
+  ];
+  // "<" is written as an escape, so no text in the data can close the script element.
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+};
+
 const defaultTheme = 'dark';
-function head({ title, description, page, stylesheets = [], scripts = [] }) {
+function head({ title, description, page, entities, stylesheets = [], scripts = [] }) {
   return `<!doctype html>
 <html lang="en" data-default-theme="${defaultTheme}">
 <head>
@@ -148,6 +184,7 @@ function head({ title, description, page, stylesheets = [], scripts = [] }) {
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)}</title>
   ${previewTags({ title, description, page })}
+  ${structuredData({ title, description, page, entities })}
   ${themeBootstrap(defaultTheme)}
   <link rel="icon" type="image/svg+xml" href="${escape(site.icon)}">
   <link rel="preload" href="assets/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
@@ -159,5 +196,5 @@ function head({ title, description, page, stylesheets = [], scripts = [] }) {
 
 module.exports = {
   content, escape, icons, head, wordmark, themedLogo, logoSvg, logoPath, darkLogo, darkLogoPath, renderLogos, themeKey,
-  external, demoButton, shotMedia, screenFigure, lightbox, backToTop, githubTab
+  external, demoButton, shotMedia, screenFigure, lightbox, backToTop, githubTab, pageUrl, absoluteUrl, publisherRef
 };

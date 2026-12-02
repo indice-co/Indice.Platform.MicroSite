@@ -31,6 +31,24 @@ function checkPage(file) {
   for (const [, url] of html.matchAll(/url\('([^']+)'\)/g)) assert(exists(url), `${file}: mask image exists: ${url}`);
   const preview = html.match(/<meta property="og:image" content="https:\/\/[^/"]+\/([^"?]+)(?:\?[^"]*)?">/);
   assert(preview && exists(preview[1]), `${file}: link preview image is an absolute URL to a local file`);
+  // Structured data: one block that parses, whose nodes are named once, and whose addresses on this site are local files.
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(blocks.length, 1, `${file}: one block of structured data`);
+  const data = JSON.parse(blocks[0][1]);
+  const nodeIds = data['@graph'].map(node => node['@id']);
+  assert(nodeIds.every(Boolean) && new Set(nodeIds).size === nodeIds.length, `${file}: structured data nodes have unique ids`);
+  const origin = new URL(html.match(/<meta property="og:url" content="([^"]+)">/)[1]).origin;
+  const visit = (value, key) => {
+    if (Array.isArray(value)) return value.forEach(item => visit(item, key));
+    if (value && typeof value === 'object') return Object.entries(value).forEach(([name, item]) => visit(item, name));
+    if (typeof value !== 'string' || !value.startsWith(`${origin}/`)) return;
+    const { pathname, hash } = new URL(value);
+    const target = decodeURIComponent(pathname.slice(1)) || 'index.html';
+    assert(fs.existsSync(path.join(root, target)), `${file}: structured data points to a local file: ${value}`);
+    // A `url` with a fragment is a place on a page. (An `@id` with one may only name a node, as #website does.)
+    if (key === 'url' && hash) assert(fs.readFileSync(path.join(root, target), 'utf8').includes(`id="${hash.slice(1)}"`), `${file}: structured data anchor exists: ${value}`);
+  };
+  visit(data);
   for (const [, attrs] of html.matchAll(/<button\b([^>]*)>/g)) assert(/\btype="button"/.test(attrs), `${file}: buttons do not submit`);
   for (const [, attrs] of html.matchAll(/<img\b([^>]*)>/g)) assert(/\balt="/.test(attrs), `${file}: images have alt text`);
   for (const [tag] of html.matchAll(/<a [^>]*href="https?:\/\/[^"]+"[^>]*>/g)) {
@@ -55,4 +73,4 @@ if (require.main === module) {
   console.log(`Structure, anchors, ARIA references and local files passed for ${pages.join(' and ')}.`);
 }
 
-module.exports = { check, checkPage, checkStylesheet, pages, stylesheets };
+module.exports = { check, checkPage, checkStylesheet, pages, stylesheets, unescapeHtml };
